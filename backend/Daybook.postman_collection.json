@@ -1,0 +1,383 @@
+{
+  "info": {
+    "name": "Daybook API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000/api"
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Create",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/tasks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"  Daybook sample  \"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.collectionVariables.set(\"taskId\",d.task._id); pm.expect(d.task.title).to.equal(\"Daybook sample\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.task._id).to.equal(pm.collectionVariables.get(\"taskId\")) })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Edit",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/tasks/{{taskId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"description\":\"Read\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.task.description).to.equal(\"Read\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tasks/{{taskId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"completed\":true}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.task.completed).to.equal(true) })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tasks?status=completed&search=sample"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.tasks.map(t=>t._id)).to.include(pm.collectionVariables.get(\"taskId\")) })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Active",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tasks?status=active"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.tasks.map(t=>t._id)).not.to.include(pm.collectionVariables.get(\"taskId\")) })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Blank title",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/tasks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\" \"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.error).to.be.a(\"string\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid JSON",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/tasks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.error).to.be.a(\"string\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tasks/bad"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.error).to.be.a(\"string\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid status",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tasks?status=open"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.error).to.be.a(\"string\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Boolean required",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tasks/{{taskId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"completed\":\"true\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.error).to.be.a(\"string\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Empty update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tasks/{{taskId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.error).to.be.a(\"string\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown field",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tasks/{{taskId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"extra\":1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.error).to.be.a(\"string\") })"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing task",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404))",
+              "pm.test(\"Response\",()=>{ const d=pm.response.json(); pm.expect(d.error).to.be.a(\"string\") })"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
