@@ -1,56 +1,63 @@
 # Daybook To-Do List
 
-A MongoDB-backed to-do app with a React/Vite frontend and an Express REST API.
+Create, edit, complete, reopen, search, filter and delete tasks. The React client calls an Express API that stores tasks in MongoDB through Mongoose.
 
-## Run locally
+## Local setup
 
-Install Node.js 18+ and start MongoDB. For backend-only use, complete steps 1 and 2.
+Install Node.js 22 with npm and start MongoDB locally, or use MongoDB Atlas. Clone the repository and open its root folder.
 
-1. Start MongoDB (local or Atlas) and configure `backend/.env`:
+```sh
+git clone https://github.com/sonij7636-commits/daybook-todo-api.git
+cd daybook-todo-api
+```
+
+1. Copy [backend/.env.example](backend/.env.example) to `backend/.env`. Replace the local URI with your Atlas connection string if needed. Keep credentials in the backend environment.
 
    ```env
    PORT=5000
    MONGODB_URI=mongodb://127.0.0.1:27017/todo-list
-   CLIENT_ORIGIN=http://127.0.0.1:5500
+   CLIENT_ORIGIN=http://127.0.0.1:5500,http://127.0.0.3:5500
    ```
 
-2. In `backend`, run `npm install` and then `npm run dev`.
-3. In `frontend`, run `npm install`, create `frontend/.env` with `VITE_API_URL=http://localhost:5000/api`, and run `npm run dev`.
-4. Open the Vite URL shown in the terminal (usually `http://127.0.0.1:5500`).
+2. From the repository root, start the API. [Server entry point](backend/server.js) connects to MongoDB before accepting requests.
 
-Without a configured API URL, the production frontend uses sample tasks stored only in the browser. For production with MongoDB, set `MONGODB_URI` and `CLIENT_ORIGIN` in the backend host, and set `VITE_API_URL` to the deployed backend API URL when building the frontend. Never publish database credentials. API endpoint details are in [backend/README.md](./backend/README.md).
+   ```sh
+   cd backend
+   npm ci
+   npm start
+   ```
 
-To preview the interface without MongoDB, open `http://127.0.0.1:5500/?demo=1`. This explicit demo mode starts with sample tasks and saves changes only in the browser's local storage; it does not call or populate the API.
+   Open http://127.0.0.1:5000/api/health and check for `{"status":"ok"}`.
 
-## Deploy
+3. Copy [frontend/.env.example](frontend/.env.example) to `frontend/.env`. Set `VITE_API_URL=http://localhost:5000/api`. In a second terminal at the repository root, run the following commands.
 
-1. Create a MongoDB Atlas database and allow connections from your backend host. Keep the connection string private.
-2. Deploy the `backend` directory as a Node service (for example, on Render):
-   - Build command: `npm install`
-   - Start command: `npm start`
-   - Environment variables: `MONGODB_URI` (Atlas connection string) and `CLIENT_ORIGIN` (the deployed frontend origin, such as `https://your-site.netlify.app`). Render provides `PORT`.
-3. Deploy the `frontend` directory as a static site (for example, on Netlify):
-   - Build command: `npm run build`
-   - Publish directory: `dist`
-   - Environment variable: `VITE_API_URL=https://your-backend-host/api`
-4. Redeploy the frontend after setting `VITE_API_URL`, then open the deployed site and verify creating, editing, completing, searching, filtering, and deleting tasks.
+   ```sh
+   cd frontend
+   npm ci
+   npm run dev
+   ```
 
-The Git ignore rules exclude `.env` files and installed dependencies; only the safe `.env.example` templates should be committed.
+   Open http://127.0.0.1:5500/ and add a task. Refresh to check that it persists.
 
-## Features
+## VS Code Go Live and deployment
 
-- Create, complete/reopen, edit through the API, and delete tasks.
-- Search task titles and descriptions; filter all, active, and completed tasks.
-- Input validation and readable loading/error states.
+For Live Server, run `npm run build` in the installed frontend, open the repository root in VS Code and click **Go Live**. The workspace serves `frontend/dist` at http://127.0.0.3:5500/. Rebuild after source or environment changes. Stop any other server using that address first.
 
-## Implementation decisions and challenges
+Go Live and Netlify serve the frontend only. Keep the API running for MongoDB access. For Netlify, configure the deployed API URL ending in `/api` as `VITE_API_URL` before building and add the website origin to the backend's `CLIENT_ORIGIN` list. A production build without an API URL or a visit with `?demo=1` uses browser storage. Those tasks stay in that browser and origin.
 
-The API is organized into routes, controllers, a service, and a Mongoose model to keep concerns separate. The frontend calls the API through one small fetch client and refreshes the displayed list after a successful mutation. Search text is safely escaped in MongoDB queries, and CORS is configurable for local and deployed frontend origins. A live MongoDB URI is required to exercise the API end-to-end.
+## API tests
 
-## Test with Postman
+Use a test database. Import the [Postman collection](backend/Daybook.postman_collection.json) and run all requests in order. The first request saves a task ID for the remaining checks. The final request verifies that reading the deleted task returns 404. See the [API reference](backend/README.md) for endpoints and validation rules.
 
-Import [Daybook API](backend/Daybook.postman_collection.json) into Postman. Start the API and run the full collection in order with the Collection Runner. The collection uses `http://127.0.0.1:5000/api` by default. Change the collection variable `baseUrl` if needed.
+With the API running, you can also run the collection from the repository root.
 
-The first request creates a task and saves its ID. Later requests read, edit, complete, search for and delete that task. The final request checks that the deleted task returns 404. Use a test database so an interrupted run cannot leave sample data in your working list.
+```sh
+npx newman@6 run backend/Daybook.postman_collection.json
+```
 
-To run the same checks from the project root with Newman, use `npx newman@6 run backend/Daybook.postman_collection.json`. See the [API reference](backend/README.md) for request fields and response codes.
+## Implementation challenges
+
+- **Invalid or missing tasks.** [Routes](backend/src/routes/taskRoutes.js) dispatch requests to [controllers](backend/src/controllers/taskController.js). The [service](backend/src/services/taskService.js) validates IDs before querying MongoDB. Malformed IDs return 400 and missing records return 404.
+- **Search punctuation.** The service escapes regular expression characters so searches such as `[test]` match literal text.
+- **Hidden new tasks.** An active search or the Completed filter could hide a newly added task. After creation, the app clears the search and returns to All tasks.
+- **Browser compatibility.** A fallback generates local IDs when randomUUID is unavailable. If browser storage is blocked, the app keeps edits in memory and warns that refreshing will discard them.

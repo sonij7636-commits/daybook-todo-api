@@ -1,0 +1,7 @@
+{
+  "liveServer.settings.root": "/frontend/dist",
+  "liveServer.settings.host": "127.0.0.3",
+  "liveServer.settings.port": 5500,
+  "liveServer.settings.useLocalIp": false,
+  "liveServer.settings.NoBrowser": false
+}
