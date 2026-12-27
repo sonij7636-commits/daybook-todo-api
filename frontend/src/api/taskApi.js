@@ -5,8 +5,20 @@ const API_URL = (import.meta.env.VITE_API_URL?.trim() || (import.meta.env.DEV ? 
 export const isDemoMode = !API_URL || new URLSearchParams(window.location.search).get("demo") === "1";
 const DEMO_STORAGE_KEY = "daybook-demo-tasks";
 
+let sessionTasks = null;
+export function isTemporaryStorage() {
+  return sessionTasks !== null;
+}
+
 function readDemoTasks() {
-  const savedTasks = window.localStorage.getItem(DEMO_STORAGE_KEY);
+  if (sessionTasks !== null) return sessionTasks;
+  let savedTasks;
+  try {
+    savedTasks = window.localStorage.getItem(DEMO_STORAGE_KEY);
+  } catch {
+    sessionTasks = [];
+    return sessionTasks;
+  }
   if (savedTasks !== null) {
     const tasks = JSON.parse(savedTasks);
     if (!Array.isArray(tasks)) {
@@ -46,12 +58,20 @@ function readDemoTasks() {
       createdAt: new Date(now - 4000).toISOString(),
     },
   ];
-  window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(tasks));
+  saveDemoTasks(tasks);
   return tasks;
 }
 
 function saveDemoTasks(tasks) {
-  window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(tasks));
+  if (sessionTasks === null) {
+    try {
+      window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(tasks));
+      return;
+    } catch {
+      // Keep edits available until reload when storage is blocked or full.
+    }
+  }
+  sessionTasks = tasks;
 }
 
 async function request(path, options = {}) {
@@ -98,7 +118,7 @@ export async function createTask(task) {
   if (isDemoMode) {
     const createdTask = {
       ...task,
-      _id: crypto.randomUUID(),
+      _id: window.crypto?.randomUUID?.() ?? `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       completed: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

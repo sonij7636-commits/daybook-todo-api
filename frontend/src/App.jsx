@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createTask, getTasks, isDemoMode, removeTask, updateTask } from "./api/taskApi";
+import { createTask, getTasks, isDemoMode, isTemporaryStorage, removeTask, updateTask } from "./api/taskApi";
 import SearchBar from "./components/SearchBar";
 import TaskForm from "./components/TaskForm";
 import TaskList from "./components/TaskList";
@@ -44,7 +44,12 @@ export default function App() {
     setError("");
     try {
       await createTask(task);
-      await loadTasks();
+      if (search || filter !== "all") {
+        setSearch("");
+        setFilter("all");
+      } else {
+        await loadTasks();
+      }
       return true;
     } catch (requestError) {
       setError(requestError.message);
@@ -103,7 +108,7 @@ export default function App() {
           <span>daybook</span>
         </a>
         <span className="topbar-note">
-          {isDemoMode ? "DEMO · saved only in this browser" : "A little more focus, every day."}
+          {isDemoMode ? "Browser tasks" : "A little more focus, every day."}
         </span>
       </header>
 
@@ -114,6 +119,9 @@ export default function App() {
           <p className="intro-copy">A clear mind starts with a clear list.</p>
         </div>
 
+        {isDemoMode && isTemporaryStorage() && (
+          <p role="alert">Browser storage unavailable. Changes will be lost on refresh.</p>
+        )}
         <TaskForm onAdd={handleAdd} saving={saving} />
 
         <div className="list-toolbar">
