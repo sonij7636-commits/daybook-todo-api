@@ -96,7 +96,11 @@ export default function App() {
         <div className="intro">
           <p className="eyebrow"><span /> YOUR PERSONAL SPACE</p>
           <h1 id="page-title">Make room for<br /><em>what matters.</em></h1>
-          <p className="intro-copy">A clear mind starts with a clear list.</p>
+          <p className="intro-copy">
+            {isDemoMode
+              ? "Tasks stay in this browser and don’t sync across devices."
+              : "A clear mind starts with a clear list."}
+          </p>
         </div>
 
         {isDemoMode && isTemporaryStorage() && (

@@ -1,5 +1,13 @@
 # Daybook To-Do List
 
+[Open the Netlify demo](https://daybook-tasks-2038648964.netlify.app/) · [GitHub repository](https://github.com/sonij7636-commits/daybook-todo-api)
+
+The demo saves tasks in your browser. Follow the local setup below to use Express and MongoDB.
+
+## Frontend decisions
+
+React's `useState` manages tasks, filters and pending requests. Each form keeps its own draft so a failed save leaves the text available for correction. A shared Fetch client handles JSON and HTTP errors. Search waits 250 ms after typing to reduce requests, and each task tracks its own pending edits so other rows remain usable.
+
 Create, edit, complete, reopen, search, filter and delete tasks. The React client calls an Express API that stores tasks in MongoDB through Mongoose.
 
 ## Local setup
