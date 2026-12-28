@@ -1,10 +1,7 @@
 const taskService = require("../services/taskService");
 
 async function listTasks(request, response) {
-  const tasks = await taskService.listTasks({
-    search: typeof request.query.search === "string" ? request.query.search : "",
-    status: typeof request.query.status === "string" ? request.query.status : "all",
-  });
+  const tasks = await taskService.listTasks(request.query);
   response.json({ tasks });
 }
 

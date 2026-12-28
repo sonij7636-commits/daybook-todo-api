@@ -38,6 +38,14 @@ Task responses contain a `task` or `tasks` property. Errors return `{ "error": "
 
 Creation returns 201, reads and edits return 200, and deletion returns 204 with an empty body. Invalid JSON, invalid IDs and invalid fields return 400. A valid ID with no matching task returns 404.
 
+## Postman testing
+
+Run `npm test` from `backend` after installing dependencies. The runner starts a temporary MongoDB instance and Express server, checks CORS, runs the [Postman collection](Daybook.postman_collection.json) through Newman and shuts both down. It ignores the database URI in your .env file. The first run may download MongoDB.
+
+For manual testing, start the API with a test database, import the collection into Postman and run it in order. The default `baseUrl` is `http://127.0.0.1:5000/api`. The collection saves the new task ID and deletes that task before checking for a 404.
+
+Supply each search and status parameter at most once. Repeated values return 400. When CLIENT_ORIGIN is configured, requests with a disallowed Origin return 403.
+
 ## Design notes and challenges
 
 Malformed IDs and missing records can both look like failed database reads. The service validates the ID before querying and checks for a missing document afterwards. This lets clients distinguish a bad request from a deleted task.

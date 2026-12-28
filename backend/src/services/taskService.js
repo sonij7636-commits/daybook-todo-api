@@ -74,6 +74,11 @@ function validateId(id) {
 }
 
 async function listTasks({ search = "", status = "all" } = {}) {
+  if (typeof search !== "string" || typeof status !== "string") {
+    const error = new Error("Search and status must each be a single string");
+    error.statusCode = 400;
+    throw error;
+  }
   if (!["all", "active", "completed"].includes(status)) {
     const error = new Error("Status must be all, active, or completed");
     error.statusCode = 400;

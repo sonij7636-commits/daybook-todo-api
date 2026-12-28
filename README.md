@@ -47,15 +47,19 @@ Go Live and Netlify serve the frontend only. Keep the API running for MongoDB ac
 
 ## API tests
 
-Use a test database. Import the [Postman collection](backend/Daybook.postman_collection.json) and run all requests in order. The first request saves a task ID for the remaining checks. The final request verifies that reading the deleted task returns 404. See the [API reference](backend/README.md) for endpoints and validation rules.
-
-With the API running, you can also run the collection from the repository root.
+After installing backend dependencies, run the tests from the repository root.
 
 ```sh
-npx newman@6 run backend/Daybook.postman_collection.json
+npm --prefix backend test
 ```
 
+The [test runner](backend/test/postman.js) starts an isolated MongoDB database and API, checks CORS and runs 20 Postman requests through Newman. The first run may download MongoDB. Your configured database stays untouched.
+
+To test manually, start the API with a test database, import the [Postman collection](backend/Daybook.postman_collection.json) and run it in order. The first request saves the task ID. The last checks that the deleted task returns 404. See the [API reference](backend/README.md) for endpoints and validation rules.
+
 ## Implementation challenges
+
+- **Ambiguous filters.** Repeating a query parameter silently removed the filter and returned unrelated tasks. The controller now passes the original query to the service, which rejects repeated search or status values with HTTP 400.
 
 - **Invalid or missing tasks.** [Routes](backend/src/routes/taskRoutes.js) dispatch requests to [controllers](backend/src/controllers/taskController.js). The [service](backend/src/services/taskService.js) validates IDs before querying MongoDB. Malformed IDs return 400 and missing records return 404.
 - **Search punctuation.** The service escapes regular expression characters so searches such as `[test]` match literal text.
