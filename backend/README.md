@@ -4,7 +4,7 @@ A REST API for creating, searching, updating, completing, and deleting to-do tas
 
 ## Requirements
 
-- Node.js 18 or newer
+- Node.js 20.19 or newer (22 recommended)
 - MongoDB locally or a MongoDB Atlas connection string
 
 ## Run locally

@@ -121,7 +121,7 @@ async function updateTask(id, input) {
   }
 
   const task = await Task.findByIdAndUpdate(id, changes, {
-    new: true,
+    returnDocument: "after",
     runValidators: true,
   });
   if (!task) {

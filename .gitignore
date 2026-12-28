@@ -12,3 +12,4 @@ pnpm-debug.log*
 .netlify/
 /Daybook.html
 /daybook-netlify.zip
+/daybook-*.zip
