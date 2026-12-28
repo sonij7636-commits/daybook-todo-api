@@ -6,7 +6,7 @@ async function connectDatabase() {
     throw new Error("MONGODB_URI is required");
   }
 
-  await mongoose.connect(uri);
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000, maxPoolSize: 5 });
   console.log("Connected to MongoDB");
 }
 

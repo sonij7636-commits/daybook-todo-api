@@ -10,7 +10,16 @@ React's `useState` manages tasks, filters and pending requests. Each form keeps 
 
 Create, edit, complete, reopen, search, filter and delete tasks. The React client calls an Express API that stores tasks in MongoDB through Mongoose.
 
-## Local setup
+## Persistent local MongoDB
+
+With Node.js 22, run these commands from the repository root in two terminals.
+
+- Terminal 1 ? run `npm --prefix backend ci` then `npm --prefix backend run local`.
+- Terminal 2 ? run `npm --prefix frontend ci` then `npm --prefix frontend run dev`.
+
+Open http://127.0.0.1:5500/. The local command downloads MongoDB if needed and uses a separate database in backend/.local-mongo on loopback. It ignores the configured URI. Stop with Ctrl+C. Avoid syncing live database files with cloud storage.
+
+## Local setup with an existing MongoDB server
 
 Install Node.js 22 with npm and start MongoDB locally, or use MongoDB Atlas. Clone the repository and open its root folder.
 
@@ -51,7 +60,11 @@ cd daybook-todo-api
 
 For Live Server, run `npm run build` in the installed frontend, open the repository root in VS Code and click **Go Live**. The workspace serves `frontend/dist` at http://127.0.0.3:5500/. Rebuild after source or environment changes. Stop any other server using that address first.
 
-Go Live and Netlify serve the frontend only. Keep the API running for MongoDB access. For Netlify, configure the deployed API URL ending in `/api` as `VITE_API_URL` before building and add the website origin to the backend's `CLIENT_ORIGIN` list. A production build without an API URL or a visit with `?demo=1` uses browser storage. Those tasks stay in that browser and origin.
+Go Live serves the frontend only. A standalone production build without an API URL or a visit with ?demo=1 uses browser storage.
+
+## Netlify with hosted MongoDB
+
+Deploy from the repository root using netlify.toml. React uses /api and Netlify redirects requests to the Express function. Set MONGODB_URI in the Netlify Functions environment to a hosted database URI including the database name. Allow access from the deployment and set CLIENT_ORIGIN to the site origin. Keep credentials out of frontend variables. Check /api/health and reload a newly created task after deployment. All visitors share one list without authentication. Use a dedicated demo database without private data.
 
 ## API tests
 

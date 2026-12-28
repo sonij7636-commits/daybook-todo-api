@@ -13,3 +13,4 @@ pnpm-debug.log*
 /Daybook.html
 /daybook-netlify.zip
 /daybook-*.zip
+/backend/.local-mongo/
