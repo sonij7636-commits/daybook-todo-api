@@ -57,7 +57,13 @@ The [test runner](backend/test/postman.js) starts an isolated MongoDB database a
 
 To test manually, start the API with a test database, import the [Postman collection](backend/Daybook.postman_collection.json) and run it in order. The first request saves the task ID. The last checks that the deleted task returns 404. See the [API reference](backend/README.md) for endpoints and validation rules.
 
+## React integration tests
+
+After installing dependencies in both folders, run `npm --prefix frontend test` from the repository root. React Testing Library runs the app in jsdom against Express and temporary MongoDB. Tests verify saved changes after remounting, filtering, deletion, retry and draft preservation. A delayed response simulates overlapping searches. Run `npm --prefix frontend run build` to check the production build.
+
 ## Implementation challenges
+
+- **Out-of-order responses.** Changing a search or filter can leave a slower request in flight. React cancels obsolete requests and ignores late responses. Successful writes refresh the current view through the [Fetch API client](frontend/src/api/taskApi.js).
 
 - **Ambiguous filters.** Repeating a query parameter silently removed the filter and returned unrelated tasks. The controller now passes the original query to the service, which rejects repeated search or status values with HTTP 400.
 

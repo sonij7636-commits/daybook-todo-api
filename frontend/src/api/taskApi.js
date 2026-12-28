@@ -94,10 +94,12 @@ async function request(path, options = {}) {
   }
 
   if (response.status === 204) return null;
-  return response.json();
+  return response.json().catch(() => {
+    throw new Error("Unexpected server response. Check the API URL.");
+  });
 }
 
-export async function getTasks({ search = "", status = "all" } = {}) {
+export async function getTasks({ search = "", status = "all", signal } = {}) {
   if (isDemoMode) {
     const normalizedSearch = search.trim().toLowerCase();
     return readDemoTasks()
@@ -110,7 +112,8 @@ export async function getTasks({ search = "", status = "all" } = {}) {
   }
   const query = new URLSearchParams({ status });
   if (search.trim()) query.set("search", search.trim());
-  const result = await request(`/tasks?${query.toString()}`);
+  const result = await request(`/tasks?${query.toString()}`, { signal });
+  if (!Array.isArray(result?.tasks)) throw new Error("The server returned an invalid task list.");
   return result.tasks;
 }
 

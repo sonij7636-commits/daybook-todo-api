@@ -19,6 +19,7 @@ export default function TaskItem({ task, onToggle, onDelete, onUpdate, busy }) {
       <li className="task-row editing-row">
         <form className="edit-form" onSubmit={handleSave}>
           <input
+            disabled={busy}
             aria-label="Edit task title"
             maxLength={120}
             required
@@ -26,6 +27,7 @@ export default function TaskItem({ task, onToggle, onDelete, onUpdate, busy }) {
             onChange={(event) => setTitle(event.target.value)}
           />
           <input
+            disabled={busy}
             aria-label="Edit task details"
             maxLength={1000}
             placeholder="Add a note (optional)"
@@ -62,7 +64,11 @@ export default function TaskItem({ task, onToggle, onDelete, onUpdate, busy }) {
         type="button"
         aria-label={`Edit ${task.title}`}
         disabled={busy}
-        onClick={() => setEditing(true)}
+        onClick={() => {
+          setTitle(task.title);
+          setDescription(task.description || "");
+          setEditing(true);
+        }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m14 5 5 5M4 20l4.3-1 10.4-10.4a2.1 2.1 0 0 0-3-3L5.3 16 4 20Z" />

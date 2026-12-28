@@ -1,6 +1,6 @@
 import TaskItem from "./TaskItem";
 
-export default function TaskList({ tasks, onToggle, onDelete, onUpdate, busyId }) {
+export default function TaskList({ tasks, onToggle, onDelete, onUpdate, busyIds }) {
   if (tasks.length === 0) {
     return (
       <div className="empty-state">
@@ -17,7 +17,7 @@ export default function TaskList({ tasks, onToggle, onDelete, onUpdate, busyId }
         <TaskItem
           key={task._id}
           task={task}
-          busy={busyId === task._id}
+          busy={busyIds.includes(task._id)}
           onToggle={onToggle}
           onDelete={onDelete}
           onUpdate={onUpdate}

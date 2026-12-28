@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createTask, getTasks, isDemoMode, isTemporaryStorage, removeTask, updateTask } from "./api/taskApi";
 import SearchBar from "./components/SearchBar";
 import TaskForm from "./components/TaskForm";
@@ -17,25 +17,32 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [busyId, setBusyId] = useState("");
+  const [busyIds, setBusyIds] = useState([]);
   const [error, setError] = useState("");
-
-  const loadTasks = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setTasks(await getTasks({ search, status: filter }));
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, search]);
+  const [loadError, setLoadError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const reload = () => setRevision((value) => value + 1);
 
   useEffect(() => {
-    const timer = window.setTimeout(loadTasks, search ? 250 : 0);
-    return () => window.clearTimeout(timer);
-  }, [loadTasks, search]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    setLoadError("");
+    const timer = window.setTimeout(async () => {
+      try {
+        const results = await getTasks({ search, status: filter, signal });
+        if (!signal.aborted) setTasks(results);
+      } catch (err) {
+        if (!signal.aborted) setLoadError(err.message);
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }, search ? 250 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [filter, search, revision]);
 
   const completedCount = useMemo(() => tasks.filter((task) => task.completed).length, [tasks]);
 
@@ -44,12 +51,9 @@ export default function App() {
     setError("");
     try {
       await createTask(task);
-      if (search || filter !== "all") {
-        setSearch("");
-        setFilter("all");
-      } else {
-        await loadTasks();
-      }
+      setSearch("");
+      setFilter("all");
+      reload();
       return true;
     } catch (requestError) {
       setError(requestError.message);
@@ -59,44 +63,20 @@ export default function App() {
     }
   }
 
-  async function handleToggle(task) {
-    setBusyId(task._id);
+  async function changeTask(task, changes) {
+    const id = task._id;
+    setBusyIds((ids) => [...ids, id]);
     setError("");
     try {
-      await updateTask(task._id, { completed: !task.completed });
-      await loadTasks();
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusyId("");
-    }
-  }
-
-  async function handleDelete(task) {
-    setBusyId(task._id);
-    setError("");
-    try {
-      await removeTask(task._id);
-      await loadTasks();
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusyId("");
-    }
-  }
-
-  async function handleUpdate(task, changes) {
-    setBusyId(task._id);
-    setError("");
-    try {
-      await updateTask(task._id, changes);
-      await loadTasks();
+      if (changes === null) await removeTask(id);
+      else await updateTask(id, changes);
+      reload();
       return true;
-    } catch (requestError) {
-      setError(requestError.message);
+    } catch (err) {
+      setError(err.message);
       return false;
     } finally {
-      setBusyId("");
+      setBusyIds((ids) => ids.filter((value) => value !== id));
     }
   }
 
@@ -144,24 +124,29 @@ export default function App() {
 
         <div className="list-summary" aria-live="polite">
           <span>{filter === "all" ? "YOUR TASKS" : filters.find((item) => item.value === filter).label.toUpperCase()}</span>
-          {!loading && <span>{tasks.length} {tasks.length === 1 ? "TASK" : "TASKS"}{filter === "all" && completedCount ? ` · ${completedCount} DONE` : ""}</span>}
+          {!loading && !loadError && <span>{tasks.length} {tasks.length === 1 ? "TASK" : "TASKS"}{filter === "all" && completedCount ? ` · ${completedCount} DONE` : ""}</span>}
         </div>
 
         {error && (
           <div className="error-message" role="alert">
             <span>{error}</span>
-            <button type="button" onClick={loadTasks}>Try again</button>
+            <button type="button" onClick={() => setError("")}>Dismiss</button>
           </div>
         )}
-        {loading ? (
+        {loadError ? (
+          <div className="error-message" role="alert">
+            <span>{loadError}</span>
+            <button type="button" onClick={reload}>Try again</button>
+          </div>
+        ) : loading ? (
           <div className="loading-state" role="status"><span className="spinner" /> Loading tasks…</div>
         ) : (
           <TaskList
             tasks={tasks}
-            onToggle={handleToggle}
-            onDelete={handleDelete}
-            onUpdate={handleUpdate}
-            busyId={busyId}
+            onToggle={(task) => changeTask(task, { completed: !task.completed })}
+            onDelete={(task) => changeTask(task, null)}
+            onUpdate={changeTask}
+            busyIds={busyIds}
           />
         )}
 

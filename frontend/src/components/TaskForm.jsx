@@ -18,6 +18,7 @@ export default function TaskForm({ onAdd, saving }) {
     <form className="task-form" onSubmit={handleSubmit}>
       <div className="form-fields">
         <input
+          disabled={saving}
           aria-label="Task title"
           maxLength={120}
           placeholder="What needs to get done?"
@@ -26,6 +27,7 @@ export default function TaskForm({ onAdd, saving }) {
           onChange={(event) => setTitle(event.target.value)}
         />
         <input
+          disabled={saving}
           aria-label="Task details (optional)"
           maxLength={1000}
           placeholder="Add a note (optional)"
